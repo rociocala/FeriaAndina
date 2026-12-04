@@ -1,4 +1,4 @@
-import type { BaseDatos } from "../tipos/base-datos";
+import type { BaseDatos } from "../tipos/base-datos.ts";
 
 export interface Producto {
   id: string;
@@ -43,11 +43,14 @@ function normalizarProducto(fila: unknown): Producto {
     throw new Error("Formato de producto inválido en la base de datos");
   }
 
+  const partesPrecio = String(precio).split(".");
+  const precioNormalizado = `${partesPrecio[0]}.${(partesPrecio[1] ?? "").padEnd(2, "0").slice(0, 2)}`;
+
   return {
     id: String(id),
     cooperativaId: String(cooperativaId),
     nombre,
-    precio: String(precio),
+    precio: precioNormalizado,
     stock,
   };
 }

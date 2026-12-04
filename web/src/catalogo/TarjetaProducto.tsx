@@ -3,6 +3,7 @@ import estilos from "./TarjetaProducto.module.css";
 
 interface TarjetaProductoProps {
   producto: Producto;
+  onAgregar?: (producto: Producto) => void;
 }
 
 /**
@@ -17,7 +18,7 @@ interface TarjetaProductoProps {
  * @param props - Propiedades de la tarjeta, incluido el producto a mostrar.
  * @returns Una tarjeta accesible con el nombre y la disponibilidad del producto.
  */
-export function TarjetaProducto({ producto }: TarjetaProductoProps) {
+export function TarjetaProducto({ producto, onAgregar }: TarjetaProductoProps) {
   const precioEnPesos = new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
@@ -32,6 +33,11 @@ export function TarjetaProducto({ producto }: TarjetaProductoProps) {
         <>
           <p className={estilos.precio}>{precioEnPesos}</p>
           <p className={estilos.stock}>Stock: {producto.stock}</p>
+          {onAgregar ? (
+            <button className={estilos.agregar} type="button" onClick={() => onAgregar(producto)}>
+              Agregar al carrito
+            </button>
+          ) : null}
         </>
       )}
     </article>

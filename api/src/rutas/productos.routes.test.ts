@@ -1,70 +1,54 @@
-import type { BaseDatos } from "../tipos/base-datos";
-import { describe, expect, it } from "vitest";
+import type { BaseDatos } from "../tipos/base-datos.ts";
+import { afterEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { crearApp } from "../app";
+import { crearApp } from "../app.ts";
+import { crearBaseDatosDemo, type BaseDatosDemo } from "../demoDb.ts";
 
-function crearBaseDatosDePrueba(opciones?: { cooperativaExiste?: boolean; error?: Error }): BaseDatos {
-  return {
-    async query(consulta, parametros) {
-      if (opciones?.error) {
-        throw opciones.error;
-      }
+let baseDatosDemo: BaseDatosDemo | undefined;
 
-      if (parametros[0] !== 7) {
-        throw new Error("Se esperaba el ID parametrizado de la cooperativa");
-      }
+afterEach(async () => {
+  await baseDatosDemo?.cerrar();
+  baseDatosDemo = undefined;
+});
 
-      if (consulta.includes("FROM cooperativas")) {
-        return {
-          rows: opciones?.cooperativaExiste === false ? [] : [{ id: "7" }],
-        };
-      }
-
-      return {
-        rows: [{ id: "15", cooperativaId: "7", nombre: "Miel", precio: "1250.00", stock: 8 }],
-      };
-    },
-  };
+function crearClienteApi() {
+  baseDatosDemo = crearBaseDatosDemo();
+  return request(crearApp(baseDatosDemo.baseDatos));
 }
 
 describe("GET /productos", () => {
-  it("devuelve los productos de la cooperativa", async () => {
-    const respuesta = await request(crearApp(crearBaseDatosDePrueba()))
-      .get("/productos")
-      .query({ cooperativaId: 7 });
+  it("devuelve los productos reales de la cooperativa de prueba", async () => {
+    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 1 });
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toEqual([
-      { id: "15", cooperativaId: "7", nombre: "Miel", precio: "1250.00", stock: 8 },
+      { id: "1", cooperativaId: "1", nombre: "Miel de la Quebrada", precio: "2500.00", stock: 12 },
+      { id: "2", cooperativaId: "1", nombre: "Quinoa real", precio: "1800.00", stock: 0 },
+      { id: "3", cooperativaId: "1", nombre: "Dulce de cayote", precio: "3200.00", stock: 5 },
     ]);
   });
 
   it("devuelve 400 cuando cooperativaId es inválido", async () => {
-    const respuesta = await request(crearApp(crearBaseDatosDePrueba()))
-      .get("/productos")
-      .query({ cooperativaId: "abc" });
+    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: "abc" });
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "cooperativaId debe ser un entero positivo" });
   });
 
   it("devuelve 404 cuando la cooperativa no existe", async () => {
-    const respuesta = await request(
-      crearApp(crearBaseDatosDePrueba({ cooperativaExiste: false })),
-    )
-      .get("/productos")
-      .query({ cooperativaId: 7 });
+    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 77 });
 
     expect(respuesta.status).toBe(404);
     expect(respuesta.body).toEqual({ error: "Cooperativa no encontrada" });
   });
 
   it("no expone errores internos de PostgreSQL", async () => {
-    const respuesta = await request(
-      crearApp(crearBaseDatosDePrueba({ error: new Error("detalle interno de PostgreSQL") })),
-    )
-      .get("/productos")
-      .query({ cooperativaId: 7 });
+    const baseDatos: BaseDatos = {
+      async query() {
+        throw new Error("detalle interno de PostgreSQL");
+      },
+    };
+    const respuesta = await request(crearApp(baseDatos)).get("/productos").query({ cooperativaId: 7 });
 
     expect(respuesta.status).toBe(500);
     expect(respuesta.body).toEqual({ error: "Error interno del servidor" });

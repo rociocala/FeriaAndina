@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -26,6 +28,9 @@ jobs:
 
       - name: Revisar estilo y tipos
         run: npm run lint
+
+      - name: Comprobar tipos TypeScript
+        run: npm run typecheck
 
       - name: Ejecutar tests
         run: npm test

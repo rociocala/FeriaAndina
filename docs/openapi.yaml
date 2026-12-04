@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: API de Feria Andina
-  version: 1.0.1
+  version: 1.1.0
   description: >-
-    Contrato del catálogo implementado y de los endpoints de pedidos documentados
-    para el MVP. Las operaciones indican su estado de implementación.
+    Contrato de catálogo y pedidos implementados para el MVP. La demo usa pg-mem
+    si no se configura una conexión PostgreSQL.
 servers:
   - url: /
     description: Servidor de la aplicación
@@ -13,7 +13,7 @@ paths:
     get:
       operationId: listarProductos
       summary: Lista productos de una cooperativa
-      description: Operación implementada en api/src/rutas/productos.routes.ts.
+      description: Operación implementada en api/src/rutas/productos.routes.ts y respaldada por consultas a la base de datos.
       x-implementation-status: implemented
       parameters:
         - name: cooperativaId
@@ -46,8 +46,8 @@ paths:
     post:
       operationId: crearPedido
       summary: Crea un pedido
-      description: Contrato documentado; la ruta todavía no está implementada.
-      x-implementation-status: documented-only
+      description: Crea el pedido y descuenta las cantidades solicitadas dentro de una transacción.
+      x-implementation-status: implemented
       requestBody:
         required: true
         content:
@@ -90,8 +90,8 @@ paths:
     get:
       operationId: obtenerPedido
       summary: Obtiene un pedido
-      description: Contrato documentado; la ruta todavía no está implementada.
-      x-implementation-status: documented-only
+      description: Devuelve los datos del pedido y sus ítems.
+      x-implementation-status: implemented
       parameters:
         - $ref: '#/components/parameters/PedidoId'
       responses:
@@ -116,10 +116,9 @@ paths:
       operationId: cambiarEstadoPedido
       summary: Actualiza el estado de un pedido
       description: >-
-        Contrato documentado; la ruta todavía no está implementada. La regla
-        propuesta permite pasar a preparado; repetir preparado es idempotente y
-        volver a pendiente devuelve 400.
-      x-implementation-status: documented-only
+        Permite pasar a preparado; repetir preparado es idempotente y volver a
+        pendiente devuelve 400.
+      x-implementation-status: implemented
       parameters:
         - $ref: '#/components/parameters/PedidoId'
       requestBody:
@@ -201,14 +200,17 @@ components:
                 minimum: 1
     Pedido:
       type: object
-      required: [id, estado, items]
+      required: [id, cooperativaId, estado, items]
       properties:
         id:
           type: integer
           minimum: 1
+        cooperativaId:
+          type: integer
+          minimum: 1
         estado:
           type: string
-          enum: [pendiente, preparado]
+          enum: [pendiente, preparado, confirmado, cancelado]
         items:
           type: array
           items:

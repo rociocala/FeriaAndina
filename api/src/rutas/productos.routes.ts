@@ -2,8 +2,8 @@ import { Router, type Request, type Response } from "express";
 import {
   CooperativaNoEncontradaError,
   type ProductosServicio,
-} from "../servicios/productos.service";
-import { validarCooperativaId } from "../validaciones/productos.validaciones";
+} from "../servicios/productos.service.ts";
+import { validarCooperativaId } from "../validaciones/productos.validaciones.ts";
 
 export function crearProductosRouter(servicio: ProductosServicio): Router {
   const router = Router();

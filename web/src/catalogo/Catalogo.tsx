@@ -2,13 +2,15 @@ import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { cargarProductos } from "./catalogoSlice";
 import { TarjetaProducto } from "./TarjetaProducto";
+import type { Producto } from "./producto";
 import estilos from "./Catalogo.module.css";
 
 interface CatalogoProps {
   cooperativaId: number;
+  onAgregar?: (producto: Producto) => void;
 }
 
-export function Catalogo({ cooperativaId }: CatalogoProps) {
+export function Catalogo({ cooperativaId, onAgregar }: CatalogoProps) {
   const dispatch = useAppDispatch();
   const { productos, estado, error } = useAppSelector((state) => state.catalogo);
 
@@ -32,7 +34,7 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
         <ul className={estilos.lista}>
           {productos.map((producto) => (
             <li key={producto.id}>
-              <TarjetaProducto producto={producto} />
+              <TarjetaProducto producto={producto} onAgregar={onAgregar} />
             </li>
           ))}
         </ul>
