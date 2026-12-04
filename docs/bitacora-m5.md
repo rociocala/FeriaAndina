@@ -2,7 +2,7 @@
 
 ## README
 
-- **Qué falló al seguirlo en limpio:** la primera ejecución de `npm ci` dentro del sandbox no pudo resolver el registro npm. Repetida en un checkout limpio con red autorizada, `npm ci` terminó bien; `npm run check` pasó (lint y 7/7 tests). No existe `.env.example` ni un comando para arrancar la API con PostgreSQL real; README lo deja explícito.
+- **Qué falló al seguirlo en limpio:** la primera ejecución de `npm ci` dentro del sandbox no pudo resolver el registro npm. La solicitud para clonar el remoto fue rechazada; como alternativa, extraje el commit a una carpeta temporal limpia. Allí `npm ci` y `npm run check` pasaron (lint y 7/7 tests). No existe `.env.example` ni un comando para arrancar la API con PostgreSQL real; README lo deja explícito.
 - **Qué corregí:** documenté solo comandos presentes y separé `GET /productos` implementado de pedidos, que sigue siendo contrato sin rutas.
 
 ## OpenAPI
@@ -34,3 +34,4 @@
 - `.env` no está bajo seguimiento; no leí ni modifiqué archivos `.env`. No se encontró `.env.example`.
 - Revisé workflows, prompt y manifiestos por patrones comunes de tokens; no se encontraron.
 - `npm ci` informó 0 vulnerabilidades en `npm audit`.
+
