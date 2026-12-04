@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { cargarProductos } from "./catalogoSlice";
+import { TarjetaProducto } from "./TarjetaProducto";
 import estilos from "./Catalogo.module.css";
 
 interface CatalogoProps {
@@ -30,10 +31,8 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
       ) : (
         <ul className={estilos.lista}>
           {productos.map((producto) => (
-            <li className={estilos.producto} key={producto.id}>
-              <h2 className={estilos.nombre}>{producto.nombre}</h2>
-              <p className={estilos.precio}>${producto.precio}</p>
-              <p className={estilos.stock}>Stock: {producto.stock}</p>
+            <li key={producto.id}>
+              <TarjetaProducto producto={producto} />
             </li>
           ))}
         </ul>

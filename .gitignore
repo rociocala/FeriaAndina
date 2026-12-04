@@ -1,7 +1,62 @@
+# Secretos y configuración local: conservar únicamente la plantilla compartible.
 .env
 .env.*
 !.env.example
+.npmrc
+!.npmrc.example
+.aws/
+.ssh/
+secrets/
+**/secrets/
+*.secret
+*.secrets
+credentials.json
+credentials.local.json
+service-account*.json
+*-service-account*.json
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Dependencias y administradores de paquetes.
 node_modules/
+.pnp.*
+
+# Compilación, cachés y resultados de tests.
 dist/
 build/
 coverage/
+.nyc_output/
+.vite/
+.vitest/
+.cache/
+.parcel-cache/
+.turbo/
+.next/
+.nuxt/
+.output/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.eslintcache
+
+# Logs y archivos temporales.
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.pid
+*.pid.lock
+*.seed
+
+# Archivos generados por el sistema operativo.
+.DS_Store
+Thumbs.db
+Desktop.ini

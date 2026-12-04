@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { TarjetaProducto } from "./TarjetaProducto";
 import type { Producto } from "./producto";
+
+afterEach(cleanup);
 
 function crearProducto(cambios: Partial<Producto> = {}): Producto {
   return {
