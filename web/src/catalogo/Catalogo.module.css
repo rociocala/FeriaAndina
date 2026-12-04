@@ -1,0 +1,37 @@
+.catalogo {
+  width: 100%;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto {
+  padding: 1rem;
+  border: 1px solid #d8d8d8;
+  border-radius: 0.5rem;
+}
+
+.nombre {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.precio,
+.stock {
+  margin: 0.25rem 0;
+}
+
+.mensaje,
+.error {
+  margin: 1rem 0;
+}
+
+.error {
+  color: #a11;
+}
