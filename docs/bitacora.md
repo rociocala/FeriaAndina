@@ -19,5 +19,5 @@
 - `npm run check`: pasó; incluye TypeScript, ESLint y 18/18 tests distribuidos en 5 archivos.
 - `npx vite build --config web/vite.config.ts`: pasó.
 - Smoke test del servidor en modo demo: `GET /productos` devolvió 3 productos; `POST /pedidos` creó el pedido 1 y bajó el stock de 12 a 10; una nueva solicitud por 30 unidades respondió `409`.
-- `npm ci` en una carpeta limpia: pendiente.
-- GitHub Actions y la corrida en `main`: requieren publicar la rama, abrir y fusionar un PR; no se anotan enlaces sin evidencia.
+- `npm ci` en una carpeta limpia extraída del commit con `git archive`: instaló 331 paquetes y reportó 0 vulnerabilidades; `npm run check` pasó con 18/18 tests.
+- La rama `mvp` tiene un commit Conventional Commits. GitHub Actions no se ejecutó: la rama no se publicó ni se abrió un PR, por lo que no hay enlace de corrida ni evidencia de pipeline verde en `main`.
