@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TarjetaProducto } from "./TarjetaProducto";
 import type { Producto } from "./producto";
 
@@ -39,5 +39,14 @@ describe("TarjetaProducto", () => {
 
     expect(screen.getByText(/0,00/)).toBeInTheDocument();
     expect(screen.getByText("Stock: 1")).toBeInTheDocument();
+  });
+
+  it("permite agregar al carrito solo cuando tiene stock", () => {
+    const onAgregar = vi.fn();
+    render(<TarjetaProducto producto={crearProducto({ stock: 1 })} onAgregar={onAgregar} />);
+
+    screen.getByRole("button", { name: "Agregar al carrito" }).click();
+    expect(onAgregar).toHaveBeenCalledTimes(1);
+    expect(onAgregar).toHaveBeenCalledWith(crearProducto({ stock: 1 }));
   });
 });

@@ -4,6 +4,20 @@ All notable changes to Feria Andina are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-04
+
+### Added
+
+- End-to-end browser MVP for selecting a cooperative, browsing stock, building a cart, and creating orders.
+- PostgreSQL and pg-mem database adapters, order routes, transactional stock validation, and Supertest integration coverage.
+- Vite development server with API proxy, typed cart state, and `calcularTotal`.
+- `docs/plan.md`, `docs/bitacora.md`, `docs/impacto.md`, and `docs/cheatsheet.md` for Tarea 6.
+
+### Changed
+
+- OpenAPI now marks the catalog and order operations as implemented.
+- `npm run check` now includes TypeScript, lint, and Vitest; CI also checks types.
+
 ## [1.0.1] - 2026-12-04
 
 ### Added

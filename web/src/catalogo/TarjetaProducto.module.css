@@ -18,3 +18,18 @@
 .sinStock {
   font-weight: 600;
 }
+
+.agregar {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: #265d3a;
+  color: #fff;
+  cursor: pointer;
+}
+
+.agregar:focus-visible {
+  outline: 3px solid #d19035;
+  outline-offset: 2px;
+}
