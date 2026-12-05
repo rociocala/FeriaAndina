@@ -11,6 +11,7 @@ interface CatalogoState {
 
 interface CargarProductosArgs {
   cooperativaId: number;
+  token: string;
 }
 
 const estadoInicial: CatalogoState = {
@@ -44,10 +45,11 @@ export const cargarProductos = createAsyncThunk<
   Producto[],
   CargarProductosArgs,
   { rejectValue: string }
->("catalogo/cargarProductos", async ({ cooperativaId }, { rejectWithValue }) => {
+>("catalogo/cargarProductos", async ({ cooperativaId, token }, { rejectWithValue }) => {
   try {
     const respuesta = await fetch(
       `/productos?cooperativaId=${encodeURIComponent(String(cooperativaId))}`,
+      { headers: { Authorization: `Bearer ${token}` } },
     );
     const datos: unknown = await respuesta.json();
 

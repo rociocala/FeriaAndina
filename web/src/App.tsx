@@ -29,6 +29,7 @@ export function App() {
   const productos = useAppSelector((state) => state.catalogo.productos);
   const itemsCarrito = useAppSelector((state) => state.carrito.items);
   const [cooperativaId, setCooperativaId] = useState(1);
+  const [token, setToken] = useState("");
   const [estadoPedido, setEstadoPedido] = useState<{ tipo: "exito" | "error"; mensaje: string } | null>(null);
   const lineasConProducto = itemsCarrito.flatMap((item) => {
     const producto = productos.find((candidato) => candidato.id === item.productoId);
@@ -43,6 +44,7 @@ export function App() {
     if (Number.isSafeInteger(nuevaCooperativaId) && nuevaCooperativaId > 0) {
       dispatch(vaciarCarrito());
       setCooperativaId(nuevaCooperativaId);
+      setToken("");
       setEstadoPedido(null);
     }
   }
@@ -56,7 +58,7 @@ export function App() {
     try {
       const respuesta = await fetch("/pedidos", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           cooperativaId,
           items: lineasConProducto.map(({ productoId, cantidad }) => ({
@@ -72,7 +74,7 @@ export function App() {
           mensaje: mensajeDeError(datos) ?? "No se pudo confirmar el pedido.",
         });
         if (respuesta.status === 409) {
-          void dispatch(cargarProductos({ cooperativaId }));
+          void dispatch(cargarProductos({ cooperativaId, token }));
         }
         return;
       }
@@ -80,7 +82,7 @@ export function App() {
       const id = typeof datos === "object" && datos !== null && "id" in datos ? datos.id : null;
       dispatch(vaciarCarrito());
       setEstadoPedido({ tipo: "exito", mensaje: `Pedido #${String(id)} confirmado. El stock fue actualizado.` });
-      void dispatch(cargarProductos({ cooperativaId }));
+      void dispatch(cargarProductos({ cooperativaId, token }));
     } catch {
       setEstadoPedido({ tipo: "error", mensaje: "No se pudo conectar con la API." });
     }
@@ -105,10 +107,23 @@ export function App() {
         </select>
       </label>
 
+      <label className={estilos.selector} htmlFor="token-cooperativa">
+        Token de acceso de la cooperativa
+        <input
+          id="token-cooperativa"
+          type="password"
+          autoComplete="off"
+          value={token}
+          onChange={(evento) => setToken(evento.target.value)}
+          placeholder="Pegá el token mostrado por la API"
+        />
+      </label>
+      <p className={estilos.textoSecundario}>En modo demo, la API muestra los tokens en la terminal al iniciar.</p>
+
       <div className={estilos.contenido}>
         <section className={estilos.catalogo}>
           <h2>Catálogo</h2>
-          <Catalogo cooperativaId={cooperativaId} onAgregar={(producto) => dispatch(agregarProducto(producto))} />
+          <Catalogo cooperativaId={cooperativaId} token={token} onAgregar={(producto) => dispatch(agregarProducto(producto))} />
         </section>
 
         <section className={estilos.carrito} aria-labelledby="titulo-carrito">

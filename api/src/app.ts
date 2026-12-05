@@ -3,10 +3,12 @@ import type { BaseDatos } from "./tipos/base-datos.ts";
 import { crearProductosRouter } from "./rutas/productos.routes.ts";
 import { crearProductosServicio } from "./servicios/productos.service.ts";
 import { crearPedidosRouter } from "./rutas/pedidos.routes.ts";
+import { crearAutenticacion, type TokensCooperativas } from "./middleware/autenticacion.ts";
 
-export function crearApp(baseDatos: BaseDatos) {
+export function crearApp(baseDatos: BaseDatos, tokens: TokensCooperativas) {
   const app = express();
   app.use(express.json());
+  app.use(crearAutenticacion(tokens));
   app.use(crearProductosRouter(crearProductosServicio(baseDatos)));
   app.use(crearPedidosRouter(baseDatos));
   app.use((_req: Request, res: Response) => {

@@ -8,6 +8,8 @@ info:
 servers:
   - url: /
     description: Servidor de la aplicación
+security:
+  - bearerAuth: []
 paths:
   /productos:
     get:
@@ -23,6 +25,14 @@ paths:
           schema:
             type: integer
             minimum: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Página de hasta 20 productos; empieza en 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
       responses:
         '200':
           description: Lista de productos. Puede ser una lista vacía si la cooperativa existe y no tiene productos.
@@ -34,6 +44,10 @@ paths:
                   $ref: '#/components/schemas/Producto'
         '400':
           $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
         '404':
           description: La cooperativa no existe.
           content:
@@ -72,6 +86,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
         '404':
           description: La cooperativa o uno de los productos no existe.
           content:
@@ -103,6 +121,10 @@ paths:
                 $ref: '#/components/schemas/Pedido'
         '400':
           $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
         '404':
           description: El pedido no existe.
           content:
@@ -141,6 +163,10 @@ paths:
                 $ref: '#/components/schemas/Pedido'
         '400':
           $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
         '404':
           description: El pedido no existe.
           content:
@@ -150,6 +176,10 @@ paths:
         '500':
           $ref: '#/components/responses/Error500'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
   parameters:
     PedidoId:
       name: id
@@ -238,6 +268,18 @@ components:
             $ref: '#/components/schemas/Error'
     Error500:
       description: Error interno. No incluye detalles de la base de datos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Falta una credencial Bearer válida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: La credencial no autoriza acceso a la cooperativa solicitada.
       content:
         application/json:
           schema:
