@@ -1,35 +1,34 @@
 # Bitácora M4 · Calidad antes del deploy
 
-## Tests y casos borde
+## Tests
 
-- **Regla elegida:** con stock cero, `TarjetaProducto` muestra “Sin stock” y oculta el precio; con stock, muestra precio y cantidad.
-- **Casos borde revisados:** ✅ stock cero, stock positivo y precio cero cubiertos por tests. ✅ La prueba de ruptura mostró precio con stock cero y el test falló por encontrarlo. ❌ Los límites de stock 9, 10 y 11, el `409` por falta de stock y los descuentos quedaron como propuestas; no hay lógica de pedidos o descuentos implementada para probarlos.
-- **Qué mostró la cobertura:** la suite terminó con 7 tests en verde: 3 de `TarjetaProducto` y 4 de `GET /productos`. Los tests del endpoint usan un adaptador de base de datos de prueba; no prueban consultas contra PostgreSQL real ni el flujo de pedidos.
+- **Regla elegida:** al confirmar un pedido, el stock no puede quedar negativo y cada cooperativa solo puede consultar o modificar sus propios datos.
+- **Casos borde validados:** ✅ cantidades 9, 10 y 11 ante stock 10; ✅ líneas repetidas se suman; ✅ pedido inválido devuelve 400; ✅ falta de stock devuelve 409 sin descontar; ✅ token ausente da 401 y acceso cruzado queda bloqueado.
+- **Prueba de ruptura:** antes del fix, el test de petición anónima esperaba 401 y recibió 200. Después de agregar autenticación por token, pasó junto con los tests de acceso cruzado.
+- **Qué mostró la cobertura:** `npm run test:coverage` pasó con 27/27 tests en 5 archivos: 82.25% de statements, 69.44% de branches, 86.9% de funciones y 82.7% de líneas. Los casos restantes se concentran en ramas de error y estados alternativos de Redux/UI.
 
-## Refactor y code smells
+## Refactors
 
 | Smell | Archivo | Commit |
 |---|---|---|
-| Presentación de productos duplicada entre catálogo y tarjeta | `web/src/catalogo/Catalogo.tsx` | Sin commit; el catálogo ahora renderiza `TarjetaProducto`. |
-| Cast inseguro en el test del servicio | `api/src/rutas/productos.routes.test.ts` | Sin commit; se reemplazó por datos `unknown` normalizados en el servicio. |
-| Dos consultas secuenciales para listar productos | `api/src/servicios/productos.service.ts` | Pendiente; no se refactorizó. |
+| Acumulación de cantidades mezclada con creación del pedido | `api/src/servicios/pedidos.service.ts` | `c6d2acc` |
+| Lectura y validación duplicada del ID de ruta | `api/src/controladores/pedidos.controller.ts` | `b38a336` |
 
-## Code review y seguridad
+Ambos commits mantuvieron la integración de pedidos en verde (10/10 tests después de cada cambio).
+
+## Code review (PR: no disponible; revisión local de la rama `entrega/tarea-4`)
 
 | Comentario de la IA | Veredicto | Motivo |
 |---|---|---|
-| `Catalogo` duplicaba la presentación de la tarjeta. | Aceptado y aplicado. | Centraliza la regla de stock y precio en `TarjetaProducto`. |
-| El test usaba `as unknown as`. | Aceptado y corregido. | El mock devuelve filas `unknown`; el servicio verifica su forma antes de normalizarlas. |
-| La carga del catálogo acepta la respuesta HTTP con un cast a `Producto[]`. | Pendiente. | Falta validar en ejecución la respuesta recibida antes de guardarla en Redux. |
-| El endpoint no comprueba autorización sobre la cooperativa. | Riesgo pendiente de definición. | No hay autenticación ni reglas de acceso implementadas en este MVP. |
+| Las cantidades repetidas del mismo producto deben sumarse antes de validar stock. | 🟢 Correcto | La integración comprueba que dos líneas cuya suma supera el stock responden 409 y no descuentan unidades. |
+| Los endpoints necesitan validar que la cooperativa autenticada sea propietaria del catálogo y pedido. | 🟢 Correcto | El test de regresión reprodujo el acceso anónimo y los tests verifican acceso cruzado. |
+| La regla de estado admite volver a `pendiente`. | 🔴 Incorrecto | El contrato del proyecto limita el cambio a `preparado`; volver a `pendiente` devuelve 400. |
 
-- **Mi observación:** las consultas usan parámetros `$1` y la ruta no devuelve mensajes internos de PostgreSQL. `.gitignore` excluye secretos locales, pero no quita del seguimiento archivos ya versionados. Antes del deploy hay que definir control de acceso a productos y pedidos.
-- **npm audit:** durante `npm install` informó 0 vulnerabilidades.
-- **Vulnerabilidad corregida:** ninguna reportada; categoría OWASP: no aplica.
-- **Test que lo demuestra:** no hay un test dedicado contra inyección SQL ni control de acceso. Los tests actuales verifican respuestas HTTP con una base de datos simulada; no prueban esas protecciones contra PostgreSQL real.
+- **Mi observación:** la propiedad debe estar en la consulta SQL de lectura/actualización del pedido, no solo en una comprobación de UI. Se aplicó el filtro por cooperativa en ambas operaciones.
 
-## Aprendizajes clave
+## Seguridad
 
-- Revisar imports, tipos y límites reales del repositorio evita aceptar supuestos de la IA como hechos.
-- Una prueba de ruptura debe cambiar el comportamiento con código válido; así se comprobó que el test detecta el precio cuando no hay stock.
-- SQL parametrizado y `.gitignore` reducen riesgos, pero el acceso autorizado y la prueba con PostgreSQL necesitan cobertura propia antes del deploy.
+- **npm audit:** `npm audit` terminó con 0 vulnerabilidades.
+- **Vulnerabilidad corregida:** falta de control de acceso a objetos por cooperativa, OWASP Top 10:2025 A01 Broken Access Control.
+- **Test que lo demuestra:** `rechaza una consulta sin identidad autenticada` falló antes (recibió 200, esperaba 401) y pasó luego; pruebas adicionales bloquean catálogo y pedidos cruzados.
+- **Secretos:** el escaneo de archivos versionados no encontró patrones comunes de tokens o claves privadas; `.env` no está versionado (sí está `.env.example`). Se usan tokens aleatorios en la demo local y pares de tokens configurados por entorno para PostgreSQL. No se leen archivos `.env`.
