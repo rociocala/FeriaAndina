@@ -10,14 +10,21 @@
 
 ## Revisión de la IA
 
-- Se corrigió el contexto inicial del prompt: el repositorio real no tenía `POST /pedidos`, `index.html`, `main.tsx`, Vite config ni scripts separados; tampoco había `pg-mem` declarado.
-- Los primeros tests expusieron una incompatibilidad en el cálculo de stock de `pg-mem`; se reprodujo a nivel del servicio y se validó una actualización con casts explícitos y condición atómica.
-- Se conservaron errores JSON genéricos para fallos internos; los errores SQL no se envían al cliente.
+- **🟡 Ajustada:** el primer prompt suponía manifiestos separados y rutas frontend/backend ya creadas. Se verificó la raíz real (`package.json`, `api/src/app.ts`, `web/`) y se adaptó la implementación al paquete único y a los archivos existentes.
+- **🟢 Aceptada:** compartir la misma `BaseDatos` entre catálogo y pedidos. Los tests Supertest con `pg-mem` comprueban el descuento de stock y el `409`.
+- **🟢 Aceptada:** sumar líneas repetidas por producto antes de comparar el stock. El test de integración combina cantidades y verifica que no se modifique stock si la suma excede el disponible.
+- **🟡 Ajustada:** la IA no propuso control de acceso; la revisión humana detectó acceso cruzado. El test falló antes (200 en vez de 401); tras agregar tokens Bearer por cooperativa, 27/27 tests pasaron y las rutas de pedidos filtran por cooperativa.
+- **🟢 Aceptada:** extraer la suma de cantidades y el parseo del ID como dos refactors independientes; la suite de pedidos pasó 10/10 después de cada commit.
+- **🔴 Descartada:** devolver detalles SQL al cliente para facilitar depuración. Las rutas conservan errores genéricos; el test confirma que no exponen el mensaje interno.
+- **No afirmado:** no se registran PR ni corrida verde de Actions en `main`, porque no se publicaron cambios desde esta sesión.
 
 ## Verificación
 
-- `npm run check`: pasó; incluye TypeScript, ESLint y 18/18 tests distribuidos en 5 archivos.
+- `npm run check`: pasó en la rama final; incluye TypeScript, ESLint y 27/27 tests distribuidos en 5 archivos.
+- `npm run test:coverage`: 27/27 tests; 82.25% statements, 69.44% branches, 86.9% functions y 82.7% lines.
+- `npm audit`: 0 vulnerabilidades.
 - `npx vite build --config web/vite.config.ts`: pasó.
 - Smoke test del servidor en modo demo: `GET /productos` devolvió 3 productos; `POST /pedidos` creó el pedido 1 y bajó el stock de 12 a 10; una nueva solicitud por 30 unidades respondió `409`.
-- `npm ci` en una carpeta limpia extraída del commit con `git archive`: instaló 331 paquetes y reportó 0 vulnerabilidades; `npm run check` pasó con 18/18 tests.
-- La rama `mvp` tiene un commit Conventional Commits. GitHub Actions no se ejecutó: la rama no se publicó ni se abrió un PR, por lo que no hay enlace de corrida ni evidencia de pipeline verde en `main`.
+- `npm ci` en una copia limpia de `entrega/tarea-6` extraída con `git archive`: instaló 342 paquetes y reportó 0 vulnerabilidades; `npm run check` pasó con 27/27 tests, TypeScript y ESLint.
+- Las ramas locales de entrega se separaron por tarea. La rama final `entrega/tarea-6` incluye el MVP, los fixes de autorización y los commits de refactor con mensajes Conventional Commits. GitHub Actions no se ejecutó desde esta sesión: no hay enlace de corrida ni evidencia de pipeline verde en `main`.
+- La prueba negativa de autorización falló antes del fix (200 en vez de 401) y pasó después. Las pruebas también verifican que una cooperativa no lea ni cambie pedidos de otra.

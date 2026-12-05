@@ -1,42 +1,39 @@
 # Cheatsheet de desarrollo · Feria Andina
 
-## Preparar y verificar
+## Comandos
 
 ```sh
 npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run check
+npm run check          # TypeScript + ESLint + Vitest
+npm run test:coverage  # Suite y reporte de cobertura
+npm run dev:api        # Terminal 1
+npm run dev:web        # Terminal 2
 ```
 
-## Demo local
+La demo usa `pg-mem` si no se configura PostgreSQL. En la terminal de la API aparecen tokens temporales por cooperativa; elegí esa cooperativa en la web y pegá el token en el campo de acceso. Para PostgreSQL, configura `FERIA_TOKENS_COOPERATIVAS` con pares `id:token` del entorno. No reutilices los valores de ejemplo.
 
-En dos terminales, desde la raíz:
+## Endpoints y permisos
 
-```sh
-npm run dev:api
-```
+Todas las rutas requieren `Authorization: Bearer <token>` de la cooperativa propietaria.
 
-```sh
-npm run dev:web
-```
-
-Abrí `http://localhost:5173`. Sin configuración de PostgreSQL, el API usa los datos demo en `pg-mem`.
-
-## Endpoints
-
-| Método y ruta | Uso |
+| Método y ruta | Resultado |
 |---|---|
-| `GET /productos?cooperativaId=1` | Lista productos y stock de la cooperativa. |
-| `POST /pedidos` | Crea un pedido y actualiza stock. Un stock insuficiente responde `409`. |
-| `GET /pedidos/:id` | Recupera el pedido y sus ítems. |
-| `PATCH /pedidos/:id/estado` | Pasa el pedido a `preparado`; la repetición es idempotente. |
+| `GET /productos?cooperativaId=1&pagina=1` | Lista 20 productos como máximo; stock insuficiente en catálogo se ve como “Sin stock”. |
+| `POST /pedidos` | Crea un pedido y descuenta stock en una transacción; falta de stock devuelve 409. |
+| `GET /pedidos/:id` | Lee un pedido propio; pedidos ajenos responden 404. |
+| `PATCH /pedidos/:id/estado` | Pasa a `preparado`; repetirlo es idempotente. |
 
-## Reglas del repositorio
+## Biblioteca de IA
 
-- Seguir `AGENTS.md`: TypeScript estricto, sin `any`, y nombres del dominio en español.
-- Parametrizar valores SQL (`$1`, `$2`, …); nunca concatenar entradas.
-- Mantener CSS en CSS Modules y keys de listas con identificadores estables.
-- No leer ni modificar `.env`; usar variables configuradas en el entorno del proceso.
-- No sumar dependencias nuevas sin avisar y justificar su necesidad.
+- `nuevo-endpoint`: seguir contrato y estilo API, sumar tests Supertest.
+- `debug-error`: usar stack trace, causa raíz y test de regresión rojo/verde.
+- `refactor-seguro`: cambio pequeño, sin alterar comportamiento; conservar tests.
+- `/describir-pr`: `.github/prompts/describir-pr.prompt.md` redacta resumen, motivo, pruebas y riesgos usando evidencia.
+
+## Reglas y errores típicos
+
+- Seguí `AGENTS.md`: TypeScript estricto, sin `any`, nombres de dominio en español.
+- Parametrizá SQL con `$1`, `$2`; no interpolar valores. No expongas errores de PostgreSQL.
+- Mantené el estado compartido en Redux, estilos en CSS Modules y keys con IDs.
+- Nunca leer ni modificar `.env`; no agregar dependencias sin justificar y avisar.
+- Errores frecuentes de IA: endpoints documentados pero no implementados; SQL concatenado; `as any`; listas con índice como key; test que solo prueba el caso feliz; afirmar un PR o pipeline sin enlace real.

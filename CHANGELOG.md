@@ -4,6 +4,14 @@ All notable changes to Feria Andina are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-04
+
+### Fixed
+
+- Enforce bearer authentication and cooperative ownership on product and order endpoints.
+- Prevent reading or changing orders belonging to another cooperative.
+- Add measured Vitest coverage support for the final quality report.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
