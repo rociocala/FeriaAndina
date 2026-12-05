@@ -10,12 +10,13 @@
 
 ## Revisión de la IA
 
-- Se corrigió el contexto inicial del prompt: el repositorio real no tenía `POST /pedidos`, `index.html`, `main.tsx`, Vite config ni scripts separados; tampoco había `pg-mem` declarado.
-- Los primeros tests expusieron una incompatibilidad en el cálculo de stock de `pg-mem`; se reprodujo a nivel del servicio y se validó una actualización con casts explícitos y condición atómica.
-- Se conservaron errores JSON genéricos para fallos internos; los errores SQL no se envían al cliente.
-- La revisión de acceso detectó que cualquier cliente podía pedir otra cooperativa. Se agregó autenticación Bearer por cooperativa, tokens aleatorios para demo y filtros de propiedad en los pedidos; la UI solicita el token de la cooperativa elegida.
-- Se aceptaron los refactors pequeños de Tarea 4 después de probarlos por separado: sumar cantidades duplicadas y centralizar el parseo del ID de pedido.
-- Se descartó afirmar que hay un PR o una corrida verde de Actions en `main`: esas acciones no se publicaron desde esta sesión.
+- **🟡 Ajustada:** el primer prompt suponía manifiestos separados y rutas frontend/backend ya creadas. Se verificó la raíz real (`package.json`, `api/src/app.ts`, `web/`) y se adaptó la implementación al paquete único y a los archivos existentes.
+- **🟢 Aceptada:** compartir la misma `BaseDatos` entre catálogo y pedidos. Los tests Supertest con `pg-mem` comprueban el descuento de stock y el `409`.
+- **🟢 Aceptada:** sumar líneas repetidas por producto antes de comparar el stock. El test de integración combina cantidades y verifica que no se modifique stock si la suma excede el disponible.
+- **🟡 Ajustada:** la IA no propuso control de acceso; la revisión humana detectó acceso cruzado. El test falló antes (200 en vez de 401); tras agregar tokens Bearer por cooperativa, 27/27 tests pasaron y las rutas de pedidos filtran por cooperativa.
+- **🟢 Aceptada:** extraer la suma de cantidades y el parseo del ID como dos refactors independientes; la suite de pedidos pasó 10/10 después de cada commit.
+- **🔴 Descartada:** devolver detalles SQL al cliente para facilitar depuración. Las rutas conservan errores genéricos; el test confirma que no exponen el mensaje interno.
+- **No afirmado:** no se registran PR ni corrida verde de Actions en `main`, porque no se publicaron cambios desde esta sesión.
 
 ## Verificación
 
