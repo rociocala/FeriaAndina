@@ -9,6 +9,11 @@ import {
   StockInsuficienteError,
 } from "../servicios/pedidos.service.ts";
 import { esEstadoPedidoAceptado, parsearIdPedido, parsearNuevoPedido } from "../validaciones/pedidos.validaciones.ts";
+import { obtenerCooperativaAutenticada } from "../middleware/autenticacion.ts";
+
+function obtenerIdDeRuta(valor: unknown): number | null {
+  return typeof valor === "string" ? parsearIdPedido(valor) : null;
+}
 
 export function crearPedidosControlador(baseDatos: BaseDatos) {
   const servicio = crearPedidosServicio(baseDatos);
@@ -18,6 +23,11 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
     const entrada = parsearNuevoPedido(cuerpo);
     if (!entrada) {
       res.status(400).json({ error: "Datos del pedido inválidos" });
+      return;
+    }
+    const cooperativaId = obtenerCooperativaAutenticada(res);
+    if (cooperativaId !== entrada.cooperativaId) {
+      res.status(403).json({ error: "No tenés acceso a esta cooperativa" });
       return;
     }
 
@@ -37,14 +47,18 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
   };
 
   const obtener: RequestHandler = async (req, res) => {
-    const valorId: unknown = req.params.id;
-    const id = typeof valorId === "string" ? parsearIdPedido(valorId) : null;
+    const id = obtenerIdDeRuta(req.params.id);
     if (id === null) {
       res.status(400).json({ error: "ID de pedido inválido" });
       return;
     }
     try {
-      res.status(200).json(await servicio.obtener(id));
+      const cooperativaId = obtenerCooperativaAutenticada(res);
+      if (cooperativaId === null) {
+        res.status(401).json({ error: "Autenticación requerida" });
+        return;
+      }
+      res.status(200).json(await servicio.obtener(id, cooperativaId));
     } catch (error: unknown) {
       if (error instanceof PedidoNoEncontradoError) {
         res.status(404).json({ error: "Pedido no encontrado" });
@@ -55,8 +69,7 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
   };
 
   const cambiarEstado: RequestHandler = async (req, res) => {
-    const valorId: unknown = req.params.id;
-    const id = typeof valorId === "string" ? parsearIdPedido(valorId) : null;
+    const id = obtenerIdDeRuta(req.params.id);
     const cuerpo: unknown = req.body;
     const estado = typeof cuerpo === "object" && cuerpo !== null && "estado" in cuerpo ? cuerpo.estado : null;
     if (id === null || !esEstadoPedidoAceptado(estado)) {
@@ -68,7 +81,12 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
       return;
     }
     try {
-      res.status(200).json(await servicio.preparar(id));
+      const cooperativaId = obtenerCooperativaAutenticada(res);
+      if (cooperativaId === null) {
+        res.status(401).json({ error: "Autenticación requerida" });
+        return;
+      }
+      res.status(200).json(await servicio.preparar(id, cooperativaId));
     } catch (error: unknown) {
       if (error instanceof PedidoNoEncontradoError) {
         res.status(404).json({ error: "Pedido no encontrado" });
