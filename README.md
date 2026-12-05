@@ -19,6 +19,7 @@ npm ci
 
 ```sh
 npm test        # Ejecuta Vitest en modo de una sola corrida
+npm run test:coverage # Tests con reporte de cobertura
 npm run lint    # Revisa TypeScript y JavaScript con ESLint
 npm run typecheck # Comprueba tipos con TypeScript
 npm run check   # Ejecuta TypeScript, lint y tests

@@ -4,11 +4,11 @@
 
 | Requisito | Resultado en el MVP | Verificación |
 |---|---|---|
-| RF1 · Elegir cooperativa | Selector con Quebrada, Puna y Valles. Cambiar de cooperativa vacía el carrito para evitar mezclar pedidos. | Prueba de flujo de `App` y `GET /productos`. |
-| RF2 · Consultar catálogo | `GET /productos?cooperativaId=<id>` lista nombre, precio y stock; stock cero muestra “Sin stock”. | Tests de ruta y `TarjetaProducto`. |
+| RF1 · Elegir cooperativa | Selector con Quebrada, Puna y Valles. Cambiar de cooperativa vacía el carrito y requiere su token de acceso. | Prueba de flujo de `App` y autorización de `GET /productos`. |
+| RF2 · Consultar catálogo | `GET /productos?cooperativaId=<id>&pagina=<n>` lista hasta 20 productos; stock cero muestra “Sin stock”. | Tests de ruta, paginación y `TarjetaProducto`. |
 | RF3 · Armar carrito | Redux Toolkit mantiene productos y cantidades; el total se calcula con `calcularTotal` y no se persiste como estado derivado. | Tests de `calcularTotal` y flujo de `App`. |
-| RF4 · Confirmar pedido | `POST /pedidos` recibe cooperativa e ítems; valida IDs, cantidades y pertenencia a la cooperativa. | Tests de integración con `pg-mem` y Supertest. |
-| RF5 · Controlar stock | El descuento se realiza en transacción; falta de stock devuelve `409` y la operación revierte los cambios. | Tests de integración para descuento exitoso, duplicados y `409`. |
+| RF4 · Confirmar pedido | `POST /pedidos` recibe cooperativa e ítems; valida IDs, cantidades, acceso y pertenencia de cada producto. | Tests de integración con `pg-mem` y Supertest. |
+| RF5 · Controlar stock | El descuento se realiza en transacción; falta de stock devuelve `409` y la operación revierte los cambios. | Tests de integración para descuento, duplicados, límites 9/10/11 y `409`. |
 
 ## Arquitectura
 
