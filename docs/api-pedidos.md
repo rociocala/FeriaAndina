@@ -1,6 +1,6 @@
 # API de pedidos de Feria Andina
 
-Propuesta para revisión del equipo.
+Contrato del MVP implementado para revisión del equipo.
 
 ## 1. Modelo de datos
 
@@ -27,7 +27,7 @@ Cada pedido corresponde a una sola cooperativa. Todos sus productos deben perten
 |---|---|
 | `api/src/rutas/pedidos.routes.ts` | Registra las tres rutas y conecta sus validaciones y controladores. |
 | `api/src/validaciones/pedidos.validaciones.ts` | Valida los parámetros y el cuerpo de las solicitudes. |
-| `api/src/controladores/pedidos.controller.ts` | Llama al servicio y devuelve la respuesta HTTP definida en el contrato. |
+| `api/src/controladores/pedidos.controller.ts` | Valida el resultado del servicio y devuelve la respuesta HTTP definida en el contrato. |
 | `api/src/servicios/pedidos.service.ts` | Aplica las reglas de negocio y realiza las operaciones sobre los pedidos. |
 
 ## 4. Validaciones y errores
@@ -45,4 +45,4 @@ Cada pedido corresponde a una sola cooperativa. Todos sus productos deben perten
 
 Los errores se devuelven como JSON con un campo `error`. Por ejemplo, un `409` puede devolver `{"error":"Stock insuficiente para el producto solicitado"}`.
 
-**Regla de estado propuesta para revisar.** El pedido se crea en `pendiente`. El `PATCH` permite marcarlo como `preparado`. Si se repite esa solicitud, devuelve `200` y el pedido sigue preparado. Enviar `pendiente` como destino devuelve `400`.
+**Regla de estado.** El pedido se crea en `pendiente`. El `PATCH` permite marcarlo como `preparado`. Si se repite esa solicitud, devuelve `200` y el pedido sigue preparado. Enviar `pendiente` como destino devuelve `400`.

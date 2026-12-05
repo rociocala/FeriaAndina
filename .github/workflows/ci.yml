@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint y tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v7.0.1
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Instalar dependencias bloqueadas
+        run: npm ci
+
+      - name: Revisar estilo y tipos
+        run: npm run lint
+
+      - name: Comprobar tipos TypeScript
+        run: npm run typecheck
+
+      - name: Ejecutar tests
+        run: npm test

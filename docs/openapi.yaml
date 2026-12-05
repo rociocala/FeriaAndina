@@ -1,0 +1,287 @@
+openapi: 3.1.0
+info:
+  title: API de Feria Andina
+  version: 1.1.0
+  description: >-
+    Contrato de catálogo y pedidos implementados para el MVP. La demo usa pg-mem
+    si no se configura una conexión PostgreSQL.
+servers:
+  - url: /
+    description: Servidor de la aplicación
+security:
+  - bearerAuth: []
+paths:
+  /productos:
+    get:
+      operationId: listarProductos
+      summary: Lista productos de una cooperativa
+      description: Operación implementada en api/src/rutas/productos.routes.ts y respaldada por consultas a la base de datos.
+      x-implementation-status: implemented
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: ID entero positivo de la cooperativa.
+          schema:
+            type: integer
+            minimum: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Página de hasta 20 productos; empieza en 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Lista de productos. Puede ser una lista vacía si la cooperativa existe y no tiene productos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          description: La cooperativa no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /pedidos:
+    post:
+      operationId: crearPedido
+      summary: Crea un pedido
+      description: Crea el pedido y descuenta las cantidades solicitadas dentro de una transacción.
+      x-implementation-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPedido'
+      responses:
+        '201':
+          description: Pedido creado en estado pendiente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: integer
+                    minimum: 1
+        '400':
+          description: Datos inválidos, pedido vacío o producto de otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          description: La cooperativa o uno de los productos no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Stock insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /pedidos/{id}:
+    get:
+      operationId: obtenerPedido
+      summary: Obtiene un pedido
+      description: Devuelve los datos del pedido y sus ítems.
+      x-implementation-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/PedidoId'
+      responses:
+        '200':
+          description: Pedido, estado e ítems.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          description: El pedido no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /pedidos/{id}/estado:
+    patch:
+      operationId: cambiarEstadoPedido
+      summary: Actualiza el estado de un pedido
+      description: >-
+        Permite pasar a preparado; repetir preparado es idempotente y volver a
+        pendiente devuelve 400.
+      x-implementation-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/PedidoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  type: string
+                  enum: [pendiente, preparado]
+      responses:
+        '200':
+          description: Pedido actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          description: El pedido no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/Error500'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PedidoId:
+      name: id
+      in: path
+      required: true
+      description: ID entero positivo del pedido.
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    Producto:
+      type: object
+      required: [id, cooperativaId, nombre, precio, stock]
+      properties:
+        id:
+          type: string
+        cooperativaId:
+          type: string
+        nombre:
+          type: string
+        precio:
+          type: string
+          description: Importe decimal serializado por PostgreSQL.
+          pattern: '^\d+(\.\d{1,2})?$'
+          example: '1250.00'
+        stock:
+          type: integer
+          minimum: 0
+    NuevoPedido:
+      type: object
+      required: [cooperativaId, items]
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productoId, cantidad]
+            properties:
+              productoId:
+                type: integer
+                minimum: 1
+              cantidad:
+                type: integer
+                minimum: 1
+    Pedido:
+      type: object
+      required: [id, cooperativaId, estado, items]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        cooperativaId:
+          type: integer
+          minimum: 1
+        estado:
+          type: string
+          enum: [pendiente, preparado, confirmado, cancelado]
+        items:
+          type: array
+          items:
+            type: object
+            required: [productoId, cantidad]
+            properties:
+              productoId:
+                type: integer
+                minimum: 1
+              cantidad:
+                type: integer
+                minimum: 1
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    Error400:
+      description: Parámetro, cuerpo o estado inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error500:
+      description: Error interno. No incluye detalles de la base de datos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Falta una credencial Bearer válida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: La credencial no autoriza acceso a la cooperativa solicitada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
