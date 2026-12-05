@@ -4,6 +4,8 @@ import request from "supertest";
 import { crearApp } from "../app.ts";
 import { crearBaseDatosDemo, type BaseDatosDemo } from "../demoDb.ts";
 
+const tokensPrueba = new Map([[1, "token-coop-1"], [2, "token-coop-2"]]);
+
 let baseDatosDemo: BaseDatosDemo | undefined;
 
 afterEach(async () => {
@@ -13,7 +15,7 @@ afterEach(async () => {
 
 function crearClienteApi() {
   baseDatosDemo = crearBaseDatosDemo();
-  return request(crearApp(baseDatosDemo.baseDatos));
+  return request(crearApp(baseDatosDemo.baseDatos, tokensPrueba));
 }
 
 async function insertarProductosParaPaginacion(): Promise<void> {
@@ -31,7 +33,7 @@ async function insertarProductosParaPaginacion(): Promise<void> {
 
 describe("GET /productos", () => {
   it("devuelve hasta 20 productos de la cooperativa en la primera página", async () => {
-    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 1 });
+    const respuesta = await crearClienteApi().get("/productos").set("Authorization", "Bearer token-coop-1").query({ cooperativaId: 1 });
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(3);
@@ -48,8 +50,8 @@ describe("GET /productos", () => {
     const api = crearClienteApi();
     await insertarProductosParaPaginacion();
 
-    const primeraPagina = await api.get("/productos").query({ cooperativaId: 1, pagina: 1 });
-    const segundaPagina = await api.get("/productos").query({ cooperativaId: 1, pagina: 2 });
+    const primeraPagina = await api.get("/productos").set("Authorization", "Bearer token-coop-1").query({ cooperativaId: 1, pagina: 1 });
+    const segundaPagina = await api.get("/productos").set("Authorization", "Bearer token-coop-1").query({ cooperativaId: 1, pagina: 2 });
 
     expect(primeraPagina.status).toBe(200);
     expect(primeraPagina.body).toHaveLength(20);
@@ -59,21 +61,23 @@ describe("GET /productos", () => {
   });
 
   it("devuelve 400 cuando cooperativaId es inválido", async () => {
-    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: "abc" });
+    const respuesta = await crearClienteApi().get("/productos").set("Authorization", "Bearer token-coop-1").query({ cooperativaId: "abc" });
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "cooperativaId debe ser un entero positivo" });
   });
 
   it.each(["0", "1.5", "9007199254740992"])("devuelve 400 si pagina=%s no es válida", async (pagina) => {
-    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 1, pagina });
+    const respuesta = await crearClienteApi().get("/productos").set("Authorization", "Bearer token-coop-1").query({ cooperativaId: 1, pagina });
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "pagina debe ser un entero positivo" });
   });
 
   it("devuelve 404 cuando la cooperativa no existe", async () => {
-    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 77 });
+    baseDatosDemo = crearBaseDatosDemo();
+    const respuesta = await request(crearApp(baseDatosDemo!.baseDatos, new Map([[77, "token-coop-77"]])))
+      .get("/productos").set("Authorization", "Bearer token-coop-77").query({ cooperativaId: 77 });
 
     expect(respuesta.status).toBe(404);
     expect(respuesta.body).toEqual({ error: "Cooperativa no encontrada" });
@@ -85,7 +89,8 @@ describe("GET /productos", () => {
         throw new Error("detalle interno de PostgreSQL");
       },
     };
-    const respuesta = await request(crearApp(baseDatos)).get("/productos").query({ cooperativaId: 7 });
+    const respuesta = await request(crearApp(baseDatos, new Map([[7, "token-coop-7"]])))
+      .get("/productos").set("Authorization", "Bearer token-coop-7").query({ cooperativaId: 7 });
 
     expect(respuesta.status).toBe(500);
     expect(respuesta.body).toEqual({ error: "Error interno del servidor" });

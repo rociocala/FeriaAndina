@@ -43,6 +43,8 @@ npm run dev:web
 
 Abrí http://localhost:5173. Vite envía `/productos` y `/pedidos` al servidor de la API en `http://localhost:3000`. La demo incluye las cooperativas Quebrada, Puna y Valles; Quinoa real permite ver el estado sin stock.
 
+Al iniciar en modo demo, la terminal de la API muestra un token aleatorio por cooperativa. Elegí la cooperativa en la interfaz y pegá el token correspondiente en “Token de acceso de la cooperativa”. Al cambiar de cooperativa, ingresá su token. En modo PostgreSQL, configurá `FERIA_TOKENS_COOPERATIVAS` como pares `id:token` separados por comas, por ejemplo con valores secretos propios; no reutilices los valores ficticios de `.env.example`.
+
 Para conectar PostgreSQL se pueden definir `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y `PGPASSWORD` en el entorno del proceso. Si están configurados `PGHOST` y `PGDATABASE`, la API usa PostgreSQL salvo que `FERIA_MODO_DEMO=true`. El servidor no carga archivos `.env`; [.env.example](.env.example) enumera valores ficticios para orientar la configuración local. La base PostgreSQL debe tener el esquema descrito en [docs/api-pedidos.md](docs/api-pedidos.md) y datos cargados.
 
 ## Estado del MVP
@@ -51,6 +53,7 @@ Para conectar PostgreSQL se pueden definir `PGHOST`, `PGPORT`, `PGDATABASE`, `PG
 - `POST /pedidos` valida la cooperativa y sus productos, descuenta stock dentro de una transacción y responde `409` si no alcanza.
 - `GET /pedidos/:id` devuelve el pedido y sus ítems.
 - `PATCH /pedidos/:id/estado` permite pasar a `preparado`; repetirlo es idempotente.
+- Todas las rutas requieren `Authorization: Bearer <token>` asociado a la cooperativa. La API rechaza consultas o modificaciones cruzadas; los pedidos de otras cooperativas responden `404`.
 - El contrato completo está en [docs/api-pedidos.md](docs/api-pedidos.md) y [docs/openapi.yaml](docs/openapi.yaml).
 
 ## Organización

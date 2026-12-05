@@ -13,6 +13,7 @@
 ## Arquitectura
 
 - `api/src/app.ts` recibe un adaptador `BaseDatos`, comparte la conexión entre rutas y registra JSON.
+- `api/src/middleware/autenticacion.ts` valida tokens Bearer por cooperativa; los pedidos se consultan y actualizan dentro del ámbito de su propietaria.
 - `api/src/demoDb.ts` crea la base efímera sembrada para la demo; `api/src/baseDatosPostgres.ts` conecta con PostgreSQL real.
 - `api/src/servicios/pedidos.service.ts` aplica reglas de dominio y usa transacción para crear pedidos y actualizar stock.
 - `web/src/app/store.ts` mantiene los slices tipados de catálogo y carrito.
@@ -33,5 +34,6 @@ La API usa `pg-mem` cuando faltan `PGHOST` o `PGDATABASE`, o cuando `FERIA_MODO_
 ## Riesgos y decisiones pendientes
 
 - El modo de demo pierde pedidos al reiniciar, porque la base vive en memoria.
+- Los tokens de demo son temporales y se generan al iniciar. La autenticación por token cumple el alcance de la demo, pero producción debe integrar identidad, rotación y almacenamiento de secretos del equipo.
 - La inicialización de PostgreSQL añade datos de muestra con IDs 1 a 6 cuando no existen; revisar ese comportamiento antes de conectar una base compartida o de producción.
 - La verificación local no equivale a una corrida de GitHub Actions; la rama debe integrarse y ejecutarse en `main` para completar la entrega del pipeline.

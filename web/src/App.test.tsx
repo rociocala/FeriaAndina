@@ -42,6 +42,10 @@ describe("App de Feria Andina", () => {
       </Provider>,
     );
 
+    fireEvent.change(screen.getByLabelText("Token de acceso de la cooperativa"), {
+      target: { value: "token-coop-1" },
+    });
+
     expect(await screen.findByRole("heading", { name: "Miel de la Quebrada" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Agregar al carrito" }));
     const carrito = screen.getByRole("region", { name: "Tu carrito" });
@@ -49,7 +53,7 @@ describe("App de Feria Andina", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
     expect(await screen.findByText("Pedido #23 confirmado. El stock fue actualizado.")).toBeInTheDocument();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
   });
 
   it("muestra el conflicto de stock y vuelve a cargar el catálogo", async () => {
@@ -75,11 +79,15 @@ describe("App de Feria Andina", () => {
       </Provider>,
     );
 
+    fireEvent.change(screen.getByLabelText("Token de acceso de la cooperativa"), {
+      target: { value: "token-coop-1" },
+    });
+
     expect(await screen.findByRole("heading", { name: "Dulce de cayote" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Agregar al carrito" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Stock insuficiente para el producto solicitado");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
   });
 });

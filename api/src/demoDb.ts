@@ -6,6 +6,12 @@ export interface BaseDatosDemo {
   cerrar(): Promise<void>;
 }
 
+export const cooperativasDemo = [
+  { id: 1, nombre: "Quebrada" },
+  { id: 2, nombre: "Puna" },
+  { id: 3, nombre: "Valles" },
+] as const;
+
 /** Crea el esquema y datos de demostración usando PostgreSQL en memoria. */
 export function crearBaseDatosDemo(): BaseDatosDemo {
   const memoria = newDb();

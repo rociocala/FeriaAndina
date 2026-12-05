@@ -4,6 +4,7 @@ import {
   type ProductosServicio,
 } from "../servicios/productos.service.ts";
 import { validarCooperativaId } from "../validaciones/productos.validaciones.ts";
+import { obtenerCooperativaAutenticada } from "../middleware/autenticacion.ts";
 
 export function crearProductosRouter(servicio: ProductosServicio): Router {
   const router = Router();
@@ -12,6 +13,10 @@ export function crearProductosRouter(servicio: ProductosServicio): Router {
   router.get("/productos", validarCooperativaId, async (req: Request, res: Response) => {
     const cooperativaId = Number(req.query.cooperativaId);
     const pagina = req.query.pagina === undefined ? 1 : Number(req.query.pagina);
+    if (obtenerCooperativaAutenticada(res) !== cooperativaId) {
+      res.status(403).json({ error: "No tenés acceso a esta cooperativa" });
+      return;
+    }
 
     try {
       const productos = await servicio.listarPorCooperativa(cooperativaId, pagina);

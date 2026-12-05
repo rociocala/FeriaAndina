@@ -7,16 +7,17 @@ import estilos from "./Catalogo.module.css";
 
 interface CatalogoProps {
   cooperativaId: number;
+  token: string;
   onAgregar?: (producto: Producto) => void;
 }
 
-export function Catalogo({ cooperativaId, onAgregar }: CatalogoProps) {
+export function Catalogo({ cooperativaId, token, onAgregar }: CatalogoProps) {
   const dispatch = useAppDispatch();
   const { productos, estado, error } = useAppSelector((state) => state.catalogo);
 
   useEffect(() => {
-    void dispatch(cargarProductos({ cooperativaId }));
-  }, [cooperativaId, dispatch]);
+    void dispatch(cargarProductos({ cooperativaId, token }));
+  }, [cooperativaId, dispatch, token]);
 
   if (estado === "inicial" || estado === "cargando") {
     return <p className={estilos.mensaje}>Cargando productos…</p>;
