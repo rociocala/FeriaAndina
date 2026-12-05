@@ -24,6 +24,6 @@
 - `npm audit`: 0 vulnerabilidades.
 - `npx vite build --config web/vite.config.ts`: pasó.
 - Smoke test del servidor en modo demo: `GET /productos` devolvió 3 productos; `POST /pedidos` creó el pedido 1 y bajó el stock de 12 a 10; una nueva solicitud por 30 unidades respondió `409`.
-- `npm ci` en una carpeta limpia extraída del commit con `git archive`: instaló 331 paquetes y reportó 0 vulnerabilidades; `npm run check` pasó con 18/18 tests.
+- `npm ci` en una copia limpia de `entrega/tarea-6` extraída con `git archive`: instaló 342 paquetes y reportó 0 vulnerabilidades; `npm run check` pasó con 27/27 tests, TypeScript y ESLint.
 - Las ramas locales de entrega se separaron por tarea. La rama final `entrega/tarea-6` incluye el MVP, los fixes de autorización y los commits de refactor con mensajes Conventional Commits. GitHub Actions no se ejecutó desde esta sesión: no hay enlace de corrida ni evidencia de pipeline verde en `main`.
 - La prueba negativa de autorización falló antes del fix (200 en vez de 401) y pasó después. Las pruebas también verifican que una cooperativa no lea ni cambie pedidos de otra.
