@@ -16,8 +16,10 @@ export class CooperativaNoEncontradaError extends Error {
 }
 
 export interface ProductosServicio {
-  listarPorCooperativa(cooperativaId: number): Promise<Producto[]>;
+  listarPorCooperativa(cooperativaId: number, pagina: number): Promise<Producto[]>;
 }
+
+export const PRODUCTOS_POR_PAGINA = 20;
 
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null;
@@ -57,7 +59,7 @@ function normalizarProducto(fila: unknown): Producto {
 
 export function crearProductosServicio(baseDatos: BaseDatos): ProductosServicio {
   return {
-    async listarPorCooperativa(cooperativaId) {
+    async listarPorCooperativa(cooperativaId, pagina) {
       const resultadoCooperativa = await baseDatos.query(
         "SELECT id FROM cooperativas WHERE id = $1",
         [cooperativaId],
@@ -68,8 +70,8 @@ export function crearProductosServicio(baseDatos: BaseDatos): ProductosServicio 
       }
 
       const resultadoProductos = await baseDatos.query(
-        'SELECT id, "cooperativaId", nombre, precio, stock FROM productos WHERE "cooperativaId" = $1 ORDER BY id',
-        [cooperativaId],
+        'SELECT id, "cooperativaId", nombre, precio, stock FROM productos WHERE "cooperativaId" = $1 ORDER BY id LIMIT $2 OFFSET $3',
+        [cooperativaId, PRODUCTOS_POR_PAGINA, (pagina - 1) * PRODUCTOS_POR_PAGINA],
       );
 
       return resultadoProductos.rows.map(normalizarProducto);

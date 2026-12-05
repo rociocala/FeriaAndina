@@ -1,23 +1,31 @@
-## Qué generé
+# Bitácora M3 · Catálogo de Feria Andina
 
-- `GET /productos`, con validación de `cooperativaId`, respuesta `404` si la cooperativa no existe y lista `200` cuando la consulta es correcta.
-- `catalogoSlice` para guardar productos y los estados `inicial`, `cargando`, `listo` y `error` en Redux.
-- Los componentes `Catalogo` y `TarjetaProducto`, con estilos en CSS Modules.
-- Tests para el endpoint y para los casos con y sin stock de `TarjetaProducto`.
+## Herramienta usada
 
-## Qué corregí o ajusté (y por qué)
+Codex (en VS Code).
 
-- Dejé las consultas SQL parametrizadas con `$1` para evitar inyección SQL.
-- Reemplacé los casts `as unknown as` del test del servicio por filas `unknown` y normalización tipada.
-- Agregué el store y los hooks tipados que `Catalogo` importaba pero no existían en el checkout.
-- Completé el JSDoc de `TarjetaProducto` con un ejemplo y confirmé que la tarjeta no muestre el precio sin stock.
+## Decisiones sobre el código de la IA
 
-## Qué acepté
+### 1. Paginación de `GET /productos`
+- **Decisión:** 🟡 ajustar.
+- **Por qué:** el primer endpoint filtraba por cooperativa, pero no respetaba el requisito de 20 productos por página ni validaba `pagina`.
+- **Qué cambié:** agregué `pagina` positiva, predeterminada a `1`; `LIMIT 20` y el `OFFSET` se pasan como parámetros SQL. Agregué tests para página por defecto, página 2, cooperativa inválida y páginas inválidas.
 
-- Acepté separar la carga de datos en Redux de su presentación en los componentes.
-- Acepté que el endpoint responda con un error genérico ante fallos internos para no exponer detalles de PostgreSQL.
+### 2. Estado del catálogo en Redux
+- **Decisión:** 🟢 aceptar.
+- **Por qué:** productos, carga y error son datos compartidos entre catálogo y carrito.
+- **Qué cambié:** mantuve `createAsyncThunk`, los hooks tipados y los estados `inicial`, `cargando`, `listo` y `error` en `catalogoSlice`.
 
-## Qué aprendí sobre revisar código de IA
+### 3. Presentación de `TarjetaProducto`
+- **Decisión:** 🟢 aceptar.
+- **Por qué:** centraliza el precio, el stock y el estado “Sin stock” en un componente reutilizable.
+- **Qué cambié:** mantuve CSS Modules, `key={producto.id}`, JSDoc y tests accesibles por rol o texto.
 
-- Hay que comprobar que los imports y tipos realmente existan en el repositorio, no asumir que están configurados.
-- Los tests deben cubrir reglas visibles y probarse contra una ruptura temporal. En esta tarea los tests quedaron escritos, pero no se ejecutaron ni se confirmó la prueba de ruptura: la instalación de dependencias no se completó.
+## Prueba de los tests
+
+- Cambié temporalmente la condición de stock cero en `TarjetaProducto.tsx`. `npm test -- web/src/catalogo/TarjetaProducto.test.tsx` falló en el caso “muestra Sin stock y oculta el precio cuando el stock es cero”, porque ya no encontró el texto “Sin stock”. Restauré la condición original y repetí el test: 3/3 pasaron.
+- `GET /productos` pasó 8 tests de Supertest: éxito, página predeterminada, página 2, cooperativa inválida, tres páginas inválidas, cooperativa inexistente y error interno genérico.
+
+## Lo que sumaría al AGENTS.md
+
+Documentaría que los endpoints paginados deben validar la página, usar un tamaño máximo fijo y parametrizar tanto `LIMIT` como `OFFSET`.

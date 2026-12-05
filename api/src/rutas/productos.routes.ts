@@ -8,11 +8,13 @@ import { validarCooperativaId } from "../validaciones/productos.validaciones.ts"
 export function crearProductosRouter(servicio: ProductosServicio): Router {
   const router = Router();
 
+  /** Lista hasta 20 productos de una cooperativa en la página solicitada. */
   router.get("/productos", validarCooperativaId, async (req: Request, res: Response) => {
     const cooperativaId = Number(req.query.cooperativaId);
+    const pagina = req.query.pagina === undefined ? 1 : Number(req.query.pagina);
 
     try {
-      const productos = await servicio.listarPorCooperativa(cooperativaId);
+      const productos = await servicio.listarPorCooperativa(cooperativaId, pagina);
       res.status(200).json(productos);
     } catch (error: unknown) {
       if (error instanceof CooperativaNoEncontradaError) {

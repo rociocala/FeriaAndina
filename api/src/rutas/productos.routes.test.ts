@@ -16,16 +16,46 @@ function crearClienteApi() {
   return request(crearApp(baseDatosDemo.baseDatos));
 }
 
+async function insertarProductosParaPaginacion(): Promise<void> {
+  if (!baseDatosDemo) {
+    throw new Error("No se inicializó la base de prueba");
+  }
+  for (let indice = 0; indice < 21; indice += 1) {
+    const id = 100 + indice;
+    await baseDatosDemo.baseDatos.query(
+      'INSERT INTO productos (id, "cooperativaId", nombre, precio, stock) VALUES ($1, $2, $3, $4, $5)',
+      [id, 1, `Producto de prueba ${indice}`, "100.00", 5],
+    );
+  }
+}
+
 describe("GET /productos", () => {
-  it("devuelve los productos reales de la cooperativa de prueba", async () => {
+  it("devuelve hasta 20 productos de la cooperativa en la primera página", async () => {
     const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 1 });
 
     expect(respuesta.status).toBe(200);
-    expect(respuesta.body).toEqual([
-      { id: "1", cooperativaId: "1", nombre: "Miel de la Quebrada", precio: "2500.00", stock: 12 },
-      { id: "2", cooperativaId: "1", nombre: "Quinoa real", precio: "1800.00", stock: 0 },
-      { id: "3", cooperativaId: "1", nombre: "Dulce de cayote", precio: "3200.00", stock: 5 },
-    ]);
+    expect(respuesta.body).toHaveLength(3);
+    expect(respuesta.body[0]).toEqual({
+      id: "1",
+      cooperativaId: "1",
+      nombre: "Miel de la Quebrada",
+      precio: "2500.00",
+      stock: 12,
+    });
+  });
+
+  it("separa los resultados en páginas de 20 usando la base de prueba", async () => {
+    const api = crearClienteApi();
+    await insertarProductosParaPaginacion();
+
+    const primeraPagina = await api.get("/productos").query({ cooperativaId: 1, pagina: 1 });
+    const segundaPagina = await api.get("/productos").query({ cooperativaId: 1, pagina: 2 });
+
+    expect(primeraPagina.status).toBe(200);
+    expect(primeraPagina.body).toHaveLength(20);
+    expect(segundaPagina.status).toBe(200);
+    expect(segundaPagina.body).toHaveLength(4);
+    expect(segundaPagina.body[0].id).toBe("117");
   });
 
   it("devuelve 400 cuando cooperativaId es inválido", async () => {
@@ -33,6 +63,13 @@ describe("GET /productos", () => {
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "cooperativaId debe ser un entero positivo" });
+  });
+
+  it.each(["0", "1.5", "9007199254740992"])("devuelve 400 si pagina=%s no es válida", async (pagina) => {
+    const respuesta = await crearClienteApi().get("/productos").query({ cooperativaId: 1, pagina });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual({ error: "pagina debe ser un entero positivo" });
   });
 
   it("devuelve 404 cuando la cooperativa no existe", async () => {
