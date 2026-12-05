@@ -8,5 +8,14 @@ export const validarCooperativaId: RequestHandler = (req, res, next) => {
     return;
   }
 
+  const pagina = req.query.pagina;
+  if (
+    pagina !== undefined &&
+    (typeof pagina !== "string" || !/^[1-9]\d*$/.test(pagina) || !Number.isSafeInteger(Number(pagina)))
+  ) {
+    res.status(400).json({ error: "pagina debe ser un entero positivo" });
+    return;
+  }
+
   next();
 };
