@@ -8,6 +8,7 @@
     "dev:web": "vite --config web/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test"
@@ -31,6 +32,7 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@types/supertest": "latest",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "latest",
     "jsdom": "latest",
     "supertest": "latest",
