@@ -27,6 +27,14 @@ export class ProductoDeOtraCooperativaError extends Error {}
 export class StockInsuficienteError extends Error {}
 export class PedidoNoEncontradoError extends Error {}
 
+function sumarCantidadesPorProducto(items: ItemNuevoPedido[]): Map<number, number> {
+  const cantidades = new Map<number, number>();
+  for (const item of items) {
+    cantidades.set(item.productoId, (cantidades.get(item.productoId) ?? 0) + item.cantidad);
+  }
+  return cantidades;
+}
+
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null;
 }
@@ -81,11 +89,8 @@ export function crearPedidosServicio(baseDatos: BaseDatos) {
           throw new CooperativaPedidoNoEncontradaError();
         }
 
-        const cantidades = new Map<number, number>();
+        const cantidades = sumarCantidadesPorProducto(entrada.items);
         const stocks = new Map<number, number>();
-        for (const item of entrada.items) {
-          cantidades.set(item.productoId, (cantidades.get(item.productoId) ?? 0) + item.cantidad);
-        }
 
         for (const productoId of cantidades.keys()) {
           const producto = await conexion.query(
@@ -140,10 +145,10 @@ export function crearPedidosServicio(baseDatos: BaseDatos) {
       });
     },
 
-    async obtener(id: number): Promise<Pedido> {
+    async obtener(id: number, cooperativaId: number): Promise<Pedido> {
       const resultado = await baseDatos.query(
-        'SELECT id, "cooperativaId", estado FROM pedidos WHERE id = $1',
-        [id],
+        'SELECT id, "cooperativaId", estado FROM pedidos WHERE id = $1 AND "cooperativaId" = $2',
+        [id, cooperativaId],
       );
       const fila = resultado.rows[0];
       if (!esRegistro(fila)) {
@@ -169,15 +174,15 @@ export function crearPedidosServicio(baseDatos: BaseDatos) {
       };
     },
 
-    async preparar(id: number): Promise<Pedido> {
+    async preparar(id: number, cooperativaId: number): Promise<Pedido> {
       const resultado = await baseDatos.query(
-        "UPDATE pedidos SET estado = $1 WHERE id = $2 RETURNING id",
-        ["preparado", id],
+        'UPDATE pedidos SET estado = $1 WHERE id = $2 AND "cooperativaId" = $3 RETURNING id',
+        ["preparado", id, cooperativaId],
       );
       if (resultado.rows.length === 0) {
         throw new PedidoNoEncontradoError();
       }
-      return this.obtener(id);
+      return this.obtener(id, cooperativaId);
     },
   };
 }
