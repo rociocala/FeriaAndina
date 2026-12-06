@@ -6,6 +6,7 @@ export function crearPedidosRouter(baseDatos: BaseDatos): Router {
   const router = Router();
   const controladores = crearPedidosControlador(baseDatos);
 
+  router.get("/pedidos", controladores.listar);
   router.post("/pedidos", controladores.crear);
   router.get("/pedidos/:id", controladores.obtener);
   router.patch("/pedidos/:id/estado", controladores.cambiarEstado);

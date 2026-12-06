@@ -21,6 +21,18 @@ export interface Pedido {
   items: ItemNuevoPedido[];
 }
 
+export interface ItemPedidoListado extends ItemNuevoPedido {
+  nombre: string;
+  precio: string;
+}
+
+export interface PedidoListado {
+  id: number;
+  cooperativaId: number;
+  estado: Pedido["estado"];
+  items: ItemPedidoListado[];
+}
+
 export class CooperativaPedidoNoEncontradaError extends Error {}
 export class ProductoPedidoNoEncontradoError extends Error {}
 export class ProductoDeOtraCooperativaError extends Error {}
@@ -52,6 +64,14 @@ function convertirEstado(valor: unknown): Pedido["estado"] {
     return valor;
   }
   throw new Error("Respuesta inválida de la base de datos");
+}
+
+function convertirPrecio(valor: unknown): string {
+  const precio = typeof valor === "string" || typeof valor === "number" ? String(valor) : "";
+  if (!Number.isFinite(Number(precio)) || Number(precio) < 0) {
+    throw new Error("Respuesta inválida de la base de datos");
+  }
+  return Number(precio).toFixed(2);
 }
 
 async function enTransaccion<T>(baseDatos: BaseDatos, operacion: (conexion: BaseDatos | ClienteBaseDatos) => Promise<T>): Promise<T> {
@@ -143,6 +163,39 @@ export function crearPedidosServicio(baseDatos: BaseDatos) {
 
         return { id: pedidoId };
       });
+    },
+
+    async listar(cooperativaId: number): Promise<PedidoListado[]> {
+      const resultado = await baseDatos.query(
+        'SELECT p.id AS "pedidoId", p."cooperativaId", p.estado, i."productoId", i.cantidad, pr.nombre, pr.precio FROM pedidos p INNER JOIN items_pedido i ON i."pedidoId" = p.id INNER JOIN productos pr ON pr.id = i."productoId" WHERE p."cooperativaId" = $1 ORDER BY p.id DESC, i.id ASC',
+        [cooperativaId],
+      );
+      const pedidos = new Map<number, PedidoListado>();
+
+      for (const fila of resultado.rows) {
+        if (!esRegistro(fila) || typeof fila.nombre !== "string") {
+          throw new Error("Respuesta inválida de la base de datos");
+        }
+        const id = convertirEntero(fila.pedidoId);
+        let pedido = pedidos.get(id);
+        if (!pedido) {
+          pedido = {
+            id,
+            cooperativaId: convertirEntero(fila.cooperativaId),
+            estado: convertirEstado(fila.estado),
+            items: [],
+          };
+          pedidos.set(id, pedido);
+        }
+        pedido.items.push({
+          productoId: convertirEntero(fila.productoId),
+          cantidad: convertirEntero(fila.cantidad),
+          nombre: fila.nombre,
+          precio: convertirPrecio(fila.precio),
+        });
+      }
+
+      return [...pedidos.values()];
     },
 
     async obtener(id: number, cooperativaId: number): Promise<Pedido> {

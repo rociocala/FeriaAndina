@@ -46,6 +46,19 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
     }
   };
 
+  const listar: RequestHandler = async (_req, res) => {
+    const cooperativaId = obtenerCooperativaAutenticada(res);
+    if (cooperativaId === null) {
+      res.status(401).json({ error: "Iniciá sesión para continuar" });
+      return;
+    }
+    try {
+      res.status(200).json(await servicio.listar(cooperativaId));
+    } catch {
+      res.status(500).json({ error: "Error interno del servidor" });
+    }
+  };
+
   const obtener: RequestHandler = async (req, res) => {
     const id = obtenerIdDeRuta(req.params.id);
     if (id === null) {
@@ -96,5 +109,5 @@ export function crearPedidosControlador(baseDatos: BaseDatos) {
     }
   };
 
-  return { crear, obtener, cambiarEstado };
+  return { crear, listar, obtener, cambiarEstado };
 }

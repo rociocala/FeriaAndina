@@ -11,7 +11,7 @@ interface CatalogoState {
 
 interface CargarProductosArgs {
   cooperativaId: number;
-  token: string;
+  pagina: number;
 }
 
 const estadoInicial: CatalogoState = {
@@ -45,11 +45,11 @@ export const cargarProductos = createAsyncThunk<
   Producto[],
   CargarProductosArgs,
   { rejectValue: string }
->("catalogo/cargarProductos", async ({ cooperativaId, token }, { rejectWithValue }) => {
+>("catalogo/cargarProductos", async ({ cooperativaId, pagina }, { rejectWithValue }) => {
   try {
     const respuesta = await fetch(
-      `/productos?cooperativaId=${encodeURIComponent(String(cooperativaId))}`,
-      { headers: { Authorization: `Bearer ${token}` } },
+      `/productos?cooperativaId=${encodeURIComponent(String(cooperativaId))}&pagina=${encodeURIComponent(String(pagina))}`,
+      { credentials: "same-origin" },
     );
     const datos: unknown = await respuesta.json();
 
@@ -70,7 +70,11 @@ export const cargarProductos = createAsyncThunk<
 const catalogoSlice = createSlice({
   name: "catalogo",
   initialState: estadoInicial,
-  reducers: {},
+  reducers: {
+    limpiarCatalogo() {
+      return estadoInicial;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(cargarProductos.pending, (state) => {
@@ -89,5 +93,6 @@ const catalogoSlice = createSlice({
   },
 });
 
+export const { limpiarCatalogo } = catalogoSlice.actions;
 export default catalogoSlice.reducer;
 

@@ -7,6 +7,7 @@ export default defineConfig({
   root: raizWeb,
   server: {
     proxy: {
+      "/auth": "http://localhost:3000",
       "/productos": "http://localhost:3000",
       "/pedidos": "http://localhost:3000",
     },

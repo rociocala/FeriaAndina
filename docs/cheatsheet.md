@@ -10,15 +10,18 @@ npm run dev:api        # Terminal 1
 npm run dev:web        # Terminal 2
 ```
 
-La demo usa `pg-mem` si no se configura PostgreSQL. En la terminal de la API aparecen tokens temporales por cooperativa; elegí esa cooperativa en la web y pegá el token en el campo de acceso. Para PostgreSQL, configura `FERIA_TOKENS_COOPERATIVAS` con pares `id:token` del entorno. No reutilices los valores de ejemplo.
+La demo usa `pg-mem` si no se configura PostgreSQL. Elegí una cooperativa e iniciá sesión con su contraseña de muestra: `quebrada-demo`, `puna-demo` o `valles-demo`. La API emite una cookie temporal `HttpOnly`; no muestra tokens en la terminal. Estas contraseñas son públicas y solo sirven para la demo local. Para PostgreSQL, configurá `FERIA_CLAVES_COOPERATIVAS` en el entorno seguro con pares `id:contraseña` separados por punto y coma. No reutilices valores de ejemplo.
 
 ## Endpoints y permisos
 
-Todas las rutas requieren `Authorization: Bearer <token>` de la cooperativa propietaria.
+Las rutas protegidas usan la cookie de sesión de la cooperativa autenticada.
 
 | Método y ruta | Resultado |
 |---|---|
+| `POST /auth/sesion` | Valida la contraseña y crea una sesión temporal en cookie `HttpOnly`. |
+| `GET /auth/sesion` / `DELETE /auth/sesion` | Consulta la sesión activa / la cierra. |
 | `GET /productos?cooperativaId=1&pagina=1` | Lista 20 productos como máximo; stock insuficiente en catálogo se ve como “Sin stock”. |
+| `GET /pedidos` | Lista los pedidos de la cooperativa autenticada y sus ítems. |
 | `POST /pedidos` | Crea un pedido y descuenta stock en una transacción; falta de stock devuelve 409. |
 | `GET /pedidos/:id` | Lee un pedido propio; pedidos ajenos responden 404. |
 | `PATCH /pedidos/:id/estado` | Pasa a `preparado`; repetirlo es idempotente. |

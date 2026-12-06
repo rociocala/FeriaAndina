@@ -1,7 +1,13 @@
 .tarjeta {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-height: 9rem;
   padding: 1rem;
-  border: 1px solid #d8d8d8;
-  border-radius: 0.5rem;
+  border: 1px solid #e0d4c3;
+  border-radius: 0.7rem;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(75 48 23 / 7%);
 }
 
 .nombre {
@@ -20,13 +26,20 @@
 }
 
 .agregar {
+  width: 100%;
   margin-top: 0.5rem;
   padding: 0.5rem 0.75rem;
   border: 0;
   border-radius: 0.35rem;
-  background: #265d3a;
+  background: #8d4b27;
   color: #fff;
   cursor: pointer;
+}
+
+.agregar:disabled {
+  background: #d8d0c5;
+  color: #776c5e;
+  cursor: not-allowed;
 }
 
 .agregar:focus-visible {

@@ -28,7 +28,12 @@ export function TarjetaProducto({ producto, onAgregar }: TarjetaProductoProps) {
     <article className={estilos.tarjeta} aria-label={producto.nombre}>
       <h2 className={estilos.nombre}>{producto.nombre}</h2>
       {producto.stock === 0 ? (
-        <p className={estilos.sinStock}>Sin stock</p>
+        <>
+          <p className={estilos.sinStock}>Sin stock</p>
+          <button className={estilos.agregar} type="button" disabled>
+            No disponible
+          </button>
+        </>
       ) : (
         <>
           <p className={estilos.precio}>{precioEnPesos}</p>

@@ -9,8 +9,65 @@ servers:
   - url: /
     description: Servidor de la aplicación
 security:
-  - bearerAuth: []
+  - cookieSesion: []
 paths:
+  /auth/sesion:
+    post:
+      operationId: iniciarSesionCooperativa
+      summary: Inicia una sesión de cooperativa
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredencialesSesion'
+      responses:
+        '200':
+          description: Sesión creada; el identificador va en una cookie HttpOnly, no en el cuerpo.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie `feria_sesion` con HttpOnly, SameSite=Strict y duración de dos horas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          description: Credenciales inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      operationId: consultarSesionCooperativa
+      summary: Consulta la cooperativa autenticada
+      responses:
+        '200':
+          description: Cooperativa asociada a la cookie de sesión vigente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cooperativaId]
+                properties:
+                  cooperativaId:
+                    type: integer
+                    minimum: 1
+        '401':
+          $ref: '#/components/responses/Error401'
+    delete:
+      operationId: cerrarSesionCooperativa
+      summary: Cierra la sesión actual
+      security: []
+      responses:
+        '204':
+          description: Sesión revocada y cookie borrada.
   /productos:
     get:
       operationId: listarProductos
@@ -57,6 +114,24 @@ paths:
         '500':
           $ref: '#/components/responses/Error500'
   /pedidos:
+    get:
+      operationId: listarPedidos
+      summary: Lista los pedidos de la cooperativa autenticada
+      description: Devuelve los pedidos propios con el nombre y precio actual de cada producto.
+      x-implementation-status: implemented
+      responses:
+        '200':
+          description: Pedidos de la cooperativa autenticada, ordenados del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PedidoListado'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '500':
+          $ref: '#/components/responses/Error500'
     post:
       operationId: crearPedido
       summary: Crea un pedido
@@ -123,8 +198,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           description: El pedido no existe.
           content:
@@ -165,8 +238,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           description: El pedido no existe.
           content:
@@ -177,9 +248,10 @@ paths:
           $ref: '#/components/responses/Error500'
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: feria_sesion
   parameters:
     PedidoId:
       name: id
@@ -190,6 +262,27 @@ components:
         type: integer
         minimum: 1
   schemas:
+    CredencialesSesion:
+      type: object
+      required: [cooperativaId, contrasena]
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+        contrasena:
+          type: string
+          minLength: 8
+          maxLength: 128
+    Sesion:
+      type: object
+      required: [cooperativaId, expiraEn]
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+        expiraEn:
+          type: string
+          format: date-time
     Producto:
       type: object
       required: [id, cooperativaId, nombre, precio, stock]
@@ -253,6 +346,36 @@ components:
               cantidad:
                 type: integer
                 minimum: 1
+    PedidoListado:
+      type: object
+      required: [id, cooperativaId, estado, items]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        cooperativaId:
+          type: integer
+          minimum: 1
+        estado:
+          type: string
+          enum: [pendiente, preparado, confirmado, cancelado]
+        items:
+          type: array
+          items:
+            type: object
+            required: [productoId, cantidad, nombre, precio]
+            properties:
+              productoId:
+                type: integer
+                minimum: 1
+              cantidad:
+                type: integer
+                minimum: 1
+              nombre:
+                type: string
+              precio:
+                type: string
+                pattern: '^\d+(\.\d{1,2})?$'
     Error:
       type: object
       required: [error]
@@ -273,13 +396,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Error401:
-      description: Falta una credencial Bearer válida.
+      description: Falta una cookie de sesión válida o la sesión venció.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     Error403:
-      description: La credencial no autoriza acceso a la cooperativa solicitada.
+      description: La sesión no autoriza acceso a la cooperativa solicitada.
       content:
         application/json:
           schema:

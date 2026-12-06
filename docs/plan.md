@@ -4,7 +4,7 @@
 
 | Requisito | Resultado en el MVP | Verificación |
 |---|---|---|
-| RF1 · Elegir cooperativa | Selector con Quebrada, Puna y Valles. Cambiar de cooperativa vacía el carrito y requiere su token de acceso. | Prueba de flujo de `App` y autorización de `GET /productos`. |
+| RF1 · Elegir cooperativa | Selector con Quebrada, Puna y Valles. Cada cooperativa inicia sesión con contraseña; cambiar de cooperativa cierra la sesión y vacía el carrito. | Pruebas de inicio/cierre de sesión, flujo de `App` y autorización de rutas. |
 | RF2 · Consultar catálogo | `GET /productos?cooperativaId=<id>&pagina=<n>` lista hasta 20 productos; stock cero muestra “Sin stock”. | Tests de ruta, paginación y `TarjetaProducto`. |
 | RF3 · Armar carrito | Redux Toolkit mantiene productos y cantidades; el total se calcula con `calcularTotal` y no se persiste como estado derivado. | Tests de `calcularTotal` y flujo de `App`. |
 | RF4 · Confirmar pedido | `POST /pedidos` recibe cooperativa e ítems; valida IDs, cantidades, acceso y pertenencia de cada producto. | Tests de integración con `pg-mem` y Supertest. |
@@ -13,12 +13,13 @@
 ## Arquitectura
 
 - `api/src/app.ts` recibe un adaptador `BaseDatos`, comparte la conexión entre rutas y registra JSON.
-- `api/src/middleware/autenticacion.ts` valida tokens Bearer por cooperativa; los pedidos se consultan y actualizan dentro del ámbito de su propietaria.
+- `api/src/middleware/autenticacion.ts` crea sesiones temporales desde claves por cooperativa y valida una cookie `HttpOnly`; los pedidos se consultan y actualizan dentro del ámbito de su propietaria.
+- `api/src/rutas/sesion.routes.ts` valida credenciales, emite y revoca sesiones; `api/src/rutas/pedidos.routes.ts` lista los pedidos recibidos de la cooperativa autenticada.
 - `api/src/demoDb.ts` crea la base efímera sembrada para la demo; `api/src/baseDatosPostgres.ts` conecta con PostgreSQL real.
 - `api/src/servicios/pedidos.service.ts` aplica reglas de dominio y usa transacción para crear pedidos y actualizar stock.
 - `web/src/app/store.ts` mantiene los slices tipados de catálogo y carrito.
-- `web/src/App.tsx` conecta selector, catálogo, carrito y confirmación; los estilos viven en CSS Modules.
-- `web/vite.config.ts` reenvía `/productos` y `/pedidos` a Express.
+- `web/src/App.tsx` conecta selector, inicio de sesión, catálogo paginado, carrito, pedidos recibidos y confirmación; los estilos viven en CSS Modules.
+- `web/vite.config.ts` reenvía `/auth`, `/productos` y `/pedidos` a Express.
 
 ## Comandos
 
@@ -34,6 +35,6 @@ La API usa `pg-mem` cuando faltan `PGHOST` o `PGDATABASE`, o cuando `FERIA_MODO_
 ## Riesgos y decisiones pendientes
 
 - El modo de demo pierde pedidos al reiniciar, porque la base vive en memoria.
-- Los tokens de demo son temporales y se generan al iniciar. La autenticación por token cumple el alcance de la demo, pero producción debe integrar identidad, rotación y almacenamiento de secretos del equipo.
+- Las contraseñas de demo son públicas y solo sirven para demostración. Las sesiones viven en memoria durante dos horas y se invalidan al reiniciar la API; producción requiere almacenamiento y rotación de credenciales en un gestor de secretos adecuado.
 - La inicialización de PostgreSQL añade datos de muestra con IDs 1 a 6 cuando no existen; revisar ese comportamiento antes de conectar una base compartida o de producción.
 - La verificación local no equivale a una corrida de GitHub Actions; la rama debe integrarse y ejecutarse en `main` para completar la entrega del pipeline.

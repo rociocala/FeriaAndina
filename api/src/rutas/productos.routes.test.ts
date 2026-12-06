@@ -9,11 +9,11 @@ interface ConsultaRegistrada {
   parametros: readonly unknown[];
 }
 
-const tokensPrueba = new Map([
-  [1, "token-coop-1"],
-  [2, "token-coop-2"],
-  [7, "token-coop-7"],
-  [77, "token-coop-77"],
+const clavesPrueba = new Map([
+  [1, "clave-prueba-que-1"],
+  [2, "clave-prueba-puna-2"],
+  [7, "clave-prueba-coop-7"],
+  [77, "clave-prueba-coop-77"],
 ]);
 
 let baseDatosDemo: BaseDatosDemo | undefined;
@@ -23,9 +23,22 @@ afterEach(async () => {
   baseDatosDemo = undefined;
 });
 
-function crearClienteApi() {
+async function crearCliente(baseDatos: BaseDatos, cooperativaId = 1) {
+  const cliente = request.agent(crearApp(baseDatos, clavesPrueba));
+  const contrasena = clavesPrueba.get(cooperativaId);
+  if (!contrasena) {
+    throw new Error("No hay contraseña de prueba para la cooperativa");
+  }
+  const sesion = await cliente.post("/auth/sesion").send({ cooperativaId, contrasena });
+  if (sesion.status !== 200) {
+    throw new Error("No se pudo iniciar la sesión de prueba");
+  }
+  return cliente;
+}
+
+async function crearClienteApi(cooperativaId = 1) {
   baseDatosDemo = crearBaseDatosDemo();
-  return request(crearApp(baseDatosDemo.baseDatos, tokensPrueba));
+  return crearCliente(baseDatosDemo.baseDatos, cooperativaId);
 }
 
 async function insertarProductosParaPaginacion(): Promise<void> {
@@ -44,10 +57,8 @@ async function insertarProductosParaPaginacion(): Promise<void> {
 
 describe("GET /productos", () => {
   it("devuelve productos de la cooperativa en la primera página por defecto", async () => {
-    const respuesta = await crearClienteApi()
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: 1 });
+    const cliente = await crearClienteApi();
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 1 });
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toHaveLength(3);
@@ -61,17 +72,11 @@ describe("GET /productos", () => {
   });
 
   it("pagina los resultados de a 20 usando la base de prueba", async () => {
-    const api = crearClienteApi();
+    const cliente = await crearClienteApi();
     await insertarProductosParaPaginacion();
 
-    const primeraPagina = await api
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: 1, pagina: 1 });
-    const segundaPagina = await api
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: 1, pagina: 2 });
+    const primeraPagina = await cliente.get("/productos").query({ cooperativaId: 1, pagina: 1 });
+    const segundaPagina = await cliente.get("/productos").query({ cooperativaId: 1, pagina: 2 });
 
     expect(primeraPagina.status).toBe(200);
     expect(primeraPagina.body).toHaveLength(20);
@@ -81,40 +86,32 @@ describe("GET /productos", () => {
   });
 
   it("devuelve 400 si cooperativaId no es un entero positivo", async () => {
-    const respuesta = await crearClienteApi()
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: "abc" });
+    const cliente = await crearClienteApi();
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: "abc" });
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "cooperativaId debe ser un entero positivo" });
   });
 
   it.each(["0", "1.5", "9007199254740992"])("devuelve 400 si pagina=%s no es válida", async (pagina) => {
-    const respuesta = await crearClienteApi()
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: 1, pagina });
+    const cliente = await crearClienteApi();
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 1, pagina });
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual({ error: "pagina debe ser un entero positivo" });
   });
 
-  it("devuelve 403 si la cooperativa autenticada solicita otra cooperativa", async () => {
-    const respuesta = await crearClienteApi()
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-1")
-      .query({ cooperativaId: 2 });
+  it("devuelve 403 si una cooperativa consulta otra", async () => {
+    const cliente = await crearClienteApi();
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 2 });
 
     expect(respuesta.status).toBe(403);
     expect(respuesta.body).toEqual({ error: "No tenés acceso a esta cooperativa" });
   });
 
   it("devuelve 404 cuando la cooperativa no existe", async () => {
-    const respuesta = await crearClienteApi()
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-77")
-      .query({ cooperativaId: 77 });
+    const cliente = await crearClienteApi(77);
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 77 });
 
     expect(respuesta.status).toBe(404);
     expect(respuesta.body).toEqual({ error: "Cooperativa no encontrada" });
@@ -133,10 +130,8 @@ describe("GET /productos", () => {
         };
       },
     };
-    const respuesta = await request(crearApp(baseDatos, tokensPrueba))
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-7")
-      .query({ cooperativaId: 7, pagina: 2 });
+    const cliente = await crearCliente(baseDatos, 7);
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 7, pagina: 2 });
 
     expect(respuesta.status).toBe(200);
     expect(consultas[1].consulta).toContain("LIMIT $2 OFFSET $3");
@@ -149,10 +144,8 @@ describe("GET /productos", () => {
         throw new Error("detalle interno de PostgreSQL");
       },
     };
-    const respuesta = await request(crearApp(baseDatos, tokensPrueba))
-      .get("/productos")
-      .set("Authorization", "Bearer token-coop-7")
-      .query({ cooperativaId: 7 });
+    const cliente = await crearCliente(baseDatos, 7);
+    const respuesta = await cliente.get("/productos").query({ cooperativaId: 7 });
 
     expect(respuesta.status).toBe(500);
     expect(respuesta.body).toEqual({ error: "Error interno del servidor" });

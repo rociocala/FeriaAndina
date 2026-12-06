@@ -35,3 +35,31 @@
 .error {
   color: #a11;
 }
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.paginacion button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #d9c9b2;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.paginacion button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.paginacion button:focus-visible {
+  outline: 3px solid #d28b48;
+  outline-offset: 2px;
+}

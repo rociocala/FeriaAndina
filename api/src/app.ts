@@ -3,12 +3,16 @@ import type { BaseDatos } from "./tipos/base-datos.ts";
 import { crearProductosRouter } from "./rutas/productos.routes.ts";
 import { crearProductosServicio } from "./servicios/productos.service.ts";
 import { crearPedidosRouter } from "./rutas/pedidos.routes.ts";
-import { crearAutenticacion, type TokensCooperativas } from "./middleware/autenticacion.ts";
+import { crearAutenticacion, crearGestorSesiones, type ClavesCooperativas } from "./middleware/autenticacion.ts";
+import { crearSesionActualRouter, crearSesionRouter } from "./rutas/sesion.routes.ts";
 
-export function crearApp(baseDatos: BaseDatos, tokens: TokensCooperativas) {
+export function crearApp(baseDatos: BaseDatos, claves: ClavesCooperativas) {
   const app = express();
+  const sesiones = crearGestorSesiones(claves);
   app.use(express.json());
-  app.use(crearAutenticacion(tokens));
+  app.use(crearSesionRouter(sesiones));
+  app.use(crearAutenticacion(sesiones));
+  app.use(crearSesionActualRouter());
   app.use(crearProductosRouter(crearProductosServicio(baseDatos)));
   app.use(crearPedidosRouter(baseDatos));
   app.use((_req: Request, res: Response) => {
